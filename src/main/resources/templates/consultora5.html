@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Consulta Financeira</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css" th:href="@{/css/bootstrap.min.css}" />
+    <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}" />
+  </head>
+
+  <body>
+    <header class="header">
+      <h2>Consulta Financeira</h2>
+      <a class="btn small" id="logout" th:href="@{/nexo/logout}">Sair</a>
+    </header>
+
+    <div class="container">
+      <h1>Bem vindo, <span th:text="${usuario.nome}"></span></h1>
+      <div class="card">
+        <h3>Saldo Mensal</h3>
+        <p id="saldo">R$ <span th:text="${#numbers.formatDecimal(saldo.quantia, 1, 2, 'COMMA')}"></span></p>
+      </div>
+
+      <div class="card">
+        <h3>Despesas
+          <a th:href="@{/nexo/categoria/adicionar}" id="btn-add-categoria" class="btn btn-primary" style="font-size: 10px; text-decoration: none;">
+            Adicionar Categoria
+          </a>
+          <a th:href="@{/nexo/despesas/adicionar}" id="btn-add-despesa" class="btn btn-primary" style="font-size: 10px; text-decoration: none;">
+            Adicionar Despesa
+          </a>
+        </h3>
+        <p>É necessário adicionar uma categoria para adicionar uma despesa</p>
+        <!-- Navigation links use direct th:href now; hidden forms removed -->
+        <table border="1" cellpadding="6">
+          <thead>
+            <tr>
+              <th>Descrição</th>
+              <th>Valor</th>
+              <th>Data</th>
+              <th>Categoria</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-despesas">
+            <tr th:each="d : ${despesas}">
+              <td th:text="${d.descricao}">Descrição</td>
+              <td th:text="${#numbers.formatDecimal(d.quantia, 1, 2, 'COMMA')}">0,00</td>
+              <td th:text="${#temporals.format(d.data, 'dd/MM/yyyy')}">01/01/2025</td>
+              <td th:text="${d.categoria.nome}">categoria</td>
+              <td>
+                <form method="POST" th:action="@{/nexo/despesas/editar/{id}(id=${d.id})}">
+                  <button type="submit" class="btn btn-warning">Editar</button>
+                </form>
+              </td>
+              <td><form method="POST" th:action="@{/nexo/despesas/deletar/{id}(id=${d.id})}">
+                <button type="submit" class="btn btn-danger">Deletar</button>
+                </form></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+            <div class="card">
+        <h3>Receitas
+          <a th:href="@{/nexo/receitas/adicionar}" id="btn-add-receita" class="btn btn-primary" style="font-size: 10px; text-decoration: none;">
+            Adicionar Receita
+          </a>
+        </h3>
+        <p>É necessário adicionar uma categoria para adicionar uma receita</p>
+        <!-- Navigation links use direct th:href now; hidden forms removed -->
+        <table border="1" width="100%" cellpadding="6">
+          <thead>
+            <tr>
+              <th>Descrição</th>
+              <th>Valor</th>
+              <th>Data</th>
+              <th>Categoria</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-receitas">
+            <tr th:each="r : ${receitas}">
+              <td th:text="${r.descricao}">Descrição</td>
+              <td th:text="${#numbers.formatDecimal(r.quantia, 1, 2, 'COMMA')}">0,00</td>
+              <td th:text="${#temporals.format(r.data, 'dd/MM/yyyy')}">01/01/2025</td>
+              <td th:text="${r.categoria.nome}">categoria</td>
+              <td><form method="POST" th:action="@{/nexo/receitas/editar/{id}(id=${r.id})}">
+                <button type="submit" class="btn btn-warning">Editar</button>
+                </form></td>
+              <td><form method="POST" th:action="@{/nexo/receitas/deletar/{id}(id=${r.id})}">
+                <button type="submit" class="btn btn-danger">Deletar</button>
+                </form></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <script th:src="@{/js/consultora.js}"></script>
+  </body>
+</html>

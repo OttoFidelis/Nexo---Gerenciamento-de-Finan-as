@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Consulta Financeira</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css" th:href="@{/css/bootstrap.min.css}" />
+    <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@2.9.4/dist/Chart.min.js"></script>
+  </head>
+
+  <body>
+    <header class="header">
+      <h2>Consulta Financeira</h2>
+      <a class="btn small" id="logout" th:href="@{/nexo/logout}">Sair</a>
+    </header>
+
+    <div class="container">
+      <h1>Bem vindo, <span th:text="${usuario.nome}"></span></h1>
+      <div class="card">
+        <h3>Saldo Mensal</h3>
+        <p id="saldo">R$ <span th:text="${#numbers.formatDecimal(saldo.quantia, 1, 2, 'COMMA')}"></span></p>
+      </div>
+
+      <!-- Gráfico Financeiro com alternância de períodos -->
+      <div class="card">
+        <h3>Visão Geral Financeira</h3>
+        <div class="btn-group mb-3" role="group">
+          <button type="button" class="btn btn-primary btn-periodo active" data-periodo="semanal" onclick="alterarPeriodo('semanal')">Semanal</button>
+          <button type="button" class="btn btn-primary btn-periodo" data-periodo="mensal" onclick="alterarPeriodo('mensal')">Mensal</button>
+          <button type="button" class="btn btn-primary btn-periodo" data-periodo="anual" onclick="alterarPeriodo('anual')">Anual</button>
+        </div>
+        <canvas id="graficoFinanceiro" style="max-height: 400px;"></canvas>
+      </div>
+
+      <div class="card">
+        <h3>Despesas
+          <a th:href="@{/nexo/categoria/adicionar}" id="btn-add-categoria" class="btn btn-primary" style="font-size: 10px; text-decoration: none;">
+            Adicionar Categoria
+          </a>
+          <a th:href="@{/nexo/despesas/adicionar}" id="btn-add-despesa" class="btn btn-primary" style="font-size: 10px; text-decoration: none;">
+            Adicionar Despesa
+          </a>
+        </h3>
+        <p>É necessário adicionar uma categoria para adicionar uma despesa</p>
+        <!-- Navigation links use direct th:href now; hidden forms removed -->
+        <table border="1" cellpadding="6">
+          <thead>
+            <tr>
+              <th>Descrição</th>
+              <th>Valor</th>
+              <th>Data</th>
+              <th>Categoria</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-despesas">
+            <tr th:each="d : ${despesas}">
+              <td th:text="${d.descricao}">Descrição</td>
+              <td th:text="${#numbers.formatDecimal(d.quantia, 1, 2, 'COMMA')}">0,00</td>
+              <td th:text="${#temporals.format(d.data, 'dd/MM/yyyy')}">01/01/2025</td>
+              <td th:text="${d.categoria.nome}">categoria</td>
+              <td>
+                <form method="POST" th:action="@{/nexo/despesas/editar/{id}(id=${d.id})}">
+                  <button type="submit" class="btn btn-warning">Editar</button>
+                </form>
+              </td>
+              <td><form method="POST" th:action="@{/nexo/despesas/deletar/{id}(id=${d.id})}">
+                <button type="submit" class="btn btn-danger">Deletar</button>
+                </form></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Receitas
+          <a th:href="@{/nexo/receitas/adicionar}" id="btn-add-receita" class="btn btn-primary" style="font-size: 10px; text-decoration: none;">
+            Adicionar Receita
+          </a>
+        </h3>
+        <p>É necessário adicionar uma categoria para adicionar uma receita</p>
+        <!-- Navigation links use direct th:href now; hidden forms removed -->
+        <table border="1" width="100%" cellpadding="6">
+          <thead>
+            <tr>
+              <th>Descrição</th>
+              <th>Valor</th>
+              <th>Data</th>
+              <th>Categoria</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-receitas">
+            <tr th:each="r : ${receitas}">
+              <td th:text="${r.descricao}">Descrição</td>
+              <td th:text="${#numbers.formatDecimal(r.quantia, 1, 2, 'COMMA')}">0,00</td>
+              <td th:text="${#temporals.format(r.data, 'dd/MM/yyyy')}">01/01/2025</td>
+              <td th:text="${r.categoria.nome}">categoria</td>
+              <td><form method="POST" th:action="@{/nexo/receitas/editar/{id}(id=${r.id})}">
+                <button type="submit" class="btn btn-warning">Editar</button>
+                </form></td>
+              <td><form method="POST" th:action="@{/nexo/receitas/deletar/{id}(id=${r.id})}">
+                <button type="submit" class="btn btn-danger">Deletar</button>
+                </form></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    
+    <script th:src="@{/js/consultora.js}"></script>
+    
+    <!-- Script para o gráfico financeiro com alternância de períodos -->
+    <script th:inline="javascript">
+      /*<![CDATA[*/
+      
+      // Função para converter valores do backend
+      function toNumber(v) {
+        if (typeof v === 'number') return v;
+        if (typeof v === 'string') {
+          return parseFloat(v.replace(/\./g, '').replace(',', '.')) || 0;
+        }
+        return 0;
+      }
+      
+      // Obter todos os dados do backend
+      var dadosGrafico = {
+        semanal: {
+          labels: /*[[${semanasLabels}]]*/ [],
+          receitas: /*[[${semanasReceitas}]]*/ [],
+          despesas: /*[[${semanasDespesas}]]*/ []
+        },
+        mensal: {
+          labels: /*[[${mesesLabels}]]*/ [],
+          receitas: /*[[${mesesReceitas}]]*/ [],
+          despesas: /*[[${mesesDespesas}]]*/ []
+        },
+        anual: {
+          labels: /*[[${anosLabels}]]*/ [],
+          receitas: /*[[${anosReceitas}]]*/ [],
+          despesas: /*[[${anosDespesas}]]*/ []
+        }
+      };
+      
+      // Converter valores para números
+      dadosGrafico.semanal.receitas = dadosGrafico.semanal.receitas.map(toNumber);
+      dadosGrafico.semanal.despesas = dadosGrafico.semanal.despesas.map(toNumber);
+      dadosGrafico.mensal.receitas = dadosGrafico.mensal.receitas.map(toNumber);
+      dadosGrafico.mensal.despesas = dadosGrafico.mensal.despesas.map(toNumber);
+      dadosGrafico.anual.receitas = dadosGrafico.anual.receitas.map(toNumber);
+      dadosGrafico.anual.despesas = dadosGrafico.anual.despesas.map(toNumber);
+      
+      // Criar gráfico inicial (semanal)
+      var ctx = document.getElementById('graficoFinanceiro').getContext('2d');
+      var chartFinanceiro = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: dadosGrafico.semanal.labels,
+          datasets: [{
+            label: 'Receitas',
+            data: dadosGrafico.semanal.receitas,
+            backgroundColor: 'rgba(28, 200, 138, 0.1)',
+            borderColor: 'rgba(28, 200, 138, 1)',
+            borderWidth: 2,
+            fill: true,
+            pointRadius: 0,
+            pointHoverRadius: 4
+          }, {
+            label: 'Despesas',
+            data: dadosGrafico.semanal.despesas,
+            backgroundColor: 'rgba(231, 74, 59, 0.1)',
+            borderColor: 'rgba(231, 74, 59, 1)',
+            borderWidth: 2,
+            fill: true,
+            pointRadius: 0,
+            pointHoverRadius: 4
+          }]
+        },
+        options: {
+          maintainAspectRatio: false,
+          legend: {
+            display: true,
+            position: 'bottom'
+          },
+          scales: {
+            xAxes: [{
+              ticks: {
+                autoSkip: false
+              }
+            }],
+            yAxes: [{
+              ticks: {
+                callback: function(value) {
+                  return 'R$ ' + value.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+                }
+              }
+            }]
+          },
+          tooltips: {
+            callbacks: {
+              label: function(tooltipItem, data) {
+                var label = data.datasets[tooltipItem.datasetIndex].label || '';
+                if (label) {
+                  label += ': ';
+                }
+                label += 'R$ ' + parseFloat(tooltipItem.yLabel).toLocaleString('pt-BR', {minimumFractionDigits: 2});
+                return label;
+              }
+            }
+          }
+        }
+      });
+      
+      // Função para alternar entre períodos
+      function alterarPeriodo(periodo) {
+        // Atualizar botões ativos
+        document.querySelectorAll('.btn-periodo').forEach(function(btn) {
+          btn.classList.remove('active');
+        });
+        document.querySelector('[data-periodo="' + periodo + '"]').classList.add('active');
+        
+        // Atualizar dados do gráfico
+        chartFinanceiro.data.labels = dadosGrafico[periodo].labels;
+        chartFinanceiro.data.datasets[0].data = dadosGrafico[periodo].receitas;
+        chartFinanceiro.data.datasets[1].data = dadosGrafico[periodo].despesas;
+        chartFinanceiro.update();
+      }
+      
+      /*]]>*/
+    </script>
+  </body>
+</html>

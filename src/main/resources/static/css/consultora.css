@@ -1,0 +1,12 @@
+.grafico-max-height { max-height: 400px; }
+.btn-small-fix { font-size: 10px; text-decoration: none; }
+
+.chart-area {
+	position: relative;
+}
+
+.chart-area canvas {
+	display: block;
+	width: 100% !important;
+	height: 100% !important;
+}

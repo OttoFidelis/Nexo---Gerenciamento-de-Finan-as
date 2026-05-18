@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Nexo - Login</title>
+  <link rel="stylesheet" href="/css/style.css" th:href="@{/css/style.css}">
+  <link rel="stylesheet" href="/css/bootstrap.min.css" th:href="@{/css/bootstrap.min.css}">
+</head>
+<body>
+
+<div class="container">
+  <div class="card">
+    <h2 id="form-title">Entrar</h2>
+
+    <!-- Form Login -->
+    <form id="login-form" th:action="@{/nexo/login}" method="post">
+      <label>Email</label>
+      <input type="email" name="email" id="login-email" required th:value="${email}">
+
+      <label>Senha</label>
+      <input type="password" name="senha" id="login-password" required th:value="${senha}">
+
+      <button class="btn btn-primary" type="submit">Entrar</button>
+
+      <p class="muted">Não possui conta? <a id="show-register" href="#">Cadastrar</a></p>
+    </form>
+
+    <!-- Form Registro -->
+    <form id="register-form" class="hidden" th:action="@{/nexo/cadastro}" th:object="${usuario}" method="post">
+      <label>Nome</label>
+      <input type="text" name="nome" id="reg-name" required th:value="${nome}">
+
+      <label>Email</label>
+      <input type="email" name="email" id="reg-email" required th:value="${email}">
+
+      <label>Senha</label>
+      <input type="password" name="senha" id="reg-password" required th:value="${senha}">
+
+      <button class="btn btn-primary" type="submit">Registrar</button>
+
+      <p class="muted">Já possui conta? <a id="show-login" href="#">Entrar</a></p>
+    </form>
+
+    <p id="message" class="message"></p>
+  </div>
+</div>
+
+<script src="/js/auth.js" th:src="@{/js/auth.js}"></script>
+</body>
+</html>
